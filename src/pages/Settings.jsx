@@ -3,11 +3,12 @@ import { Download, Trash2, Upload, Save, RefreshCw } from 'lucide-react'
 import { SectionCard, FormRow, inputCls, btnPrimary, btnSecondary } from '../components/ui'
 
 export default function Settings({ data }) {
-  const { inventory, updateInventoryItem, clearAllData, exportData, importData, resetInventoryToSeed, auth } = data
+  const { inventory, updateInventoryItem, clearAllData, exportData, importData, resetInventoryToSeed, pruneOldLogs, inventoryLogs, auth } = data
   const { currentUser } = auth
   const fileRef = useRef()
   const [importMsg, setImportMsg] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
+  const [pruneMsg, setPruneMsg] = useState('')
 
   // 電費參數（存 localStorage）
   const [elecParams, setElecParams] = useState(() => {
@@ -135,6 +136,15 @@ export default function Settings({ data }) {
           </button>
           <input ref={fileRef} type="file" accept=".json" className="hidden" onChange={handleImport} />
 
+          <button onClick={async () => {
+              const cutoff = await pruneOldLogs()
+              setPruneMsg(`✅ 已清除 ${cutoff} 以前的庫存異動紀錄（保留 180 天）`)
+              setTimeout(() => setPruneMsg(''), 5000)
+            }}
+            className="flex items-center justify-center gap-2 bg-orange-50 hover:bg-orange-100 text-orange-700 font-medium px-4 py-3 rounded-xl transition-colors">
+            <Trash2 size={18} /> 清理舊異動紀錄（180天前）
+          </button>
+
           <button onClick={handleClear}
             className={`flex items-center justify-center gap-2 font-medium px-4 py-3 rounded-xl transition-colors
               ${confirmClear
@@ -145,10 +155,10 @@ export default function Settings({ data }) {
           </button>
         </div>
 
-        {importMsg && (
+        {(importMsg || pruneMsg) && (
           <div className={`mt-3 px-4 py-3 rounded-xl text-sm font-medium
-            ${importMsg.startsWith('✅') ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
-            {importMsg}
+            ${(importMsg || pruneMsg).startsWith('✅') ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+            {importMsg || pruneMsg}
           </div>
         )}
 

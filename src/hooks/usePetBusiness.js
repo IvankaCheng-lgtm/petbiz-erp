@@ -923,6 +923,16 @@ export default function usePetBusiness() {
   }, [cloudUpdate, orders]);
 
   // ── 系統 ──────────────────────────────────────────────────────────────
+  const pruneOldLogs = useCallback(async () => {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 180);
+    const cutoffStr = cutoff.toISOString().slice(0, 10);
+    const filter = list => list.filter(l => (l.date ?? '') >= cutoffStr);
+    setInventoryLogs(prev => filter(prev));
+    await cloudUpdate('inventoryLogs', filter);
+    return cutoffStr;
+  }, [cloudUpdate]);
+
   const clearAllData = useCallback(async () => {
     if (!window.confirm("確定要清空所有雲端帳務資料嗎？此動作無法復原。")) return;
     const empty = { revenues: [], expenses: [], inventory: [], production: [], savedFormulas: [], marketEvents: [], orders: [], inventoryLogs: [], isInitialized: true };
@@ -980,7 +990,7 @@ export default function usePetBusiness() {
     saveFormula, deleteFormula,
     addSupplier, updateSupplier, deleteSupplier,
     addMarketEvent, updateMarketEvent, deleteMarketEvent, deleteMarketSale,
-    processMarketSale, processOrder, shipOrder, updateOrder, deleteOrder, addInventoryLog, adjustInventory,
+    processMarketSale, processOrder, shipOrder, updateOrder, deleteOrder, addInventoryLog, adjustInventory, pruneOldLogs,
     addIngredient, updateIngredient, deleteIngredient,
     clearAllData, exportData, importData,
   };
